@@ -10,7 +10,8 @@ jobs:
         options: ["", "-DBATON_SANITIZE=ON", "-DBATON_TSAN=ON"]
     runs-on: ubuntu-latest
     env:
-      BATON_SOAK: "200"
+      BATON_SOAK: "1000"
+      BATON_CRASHES: "50"
     steps:
       - uses: actions/checkout@v5
       - run: sudo sysctl vm.mmap_rnd_bits=28 # thread sanitizer needs this
@@ -22,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: |
-          for f in port/ipc_qnx.c port/os_qnx.c; do
+          for f in port/*_qnx.c codelab/*.c; do
             gcc -std=gnu11 -fsyntax-only -Wall -Wextra -Werror -D_GNU_SOURCE \
               -isystem tests/qnx-stubs -Iport "$f"
           done

@@ -81,6 +81,7 @@ class BatonTest(unittest.TestCase):
         codes = self.machine.stop()
         self.assertEqual(loop_errors, 0, text)
         self.assertEqual(table["Requests dropped"], ("0", "0"), text)
+        self.assertIn("| Times the pole fell | 0 |", text)
         self.assertEqual(codes, self.expected_exit)
 
     def active(self):
@@ -158,13 +159,11 @@ class BatonTest(unittest.TestCase):
         table, _, text = self.machine.counts()
         self.assertEqual(table["Swaps"][0], str(SOAK), text)
 
-    def test_the_pole_never_falls_through_all_of_it(self):
+    def test_everything_in_one_run(self):
         self.machine.baton("deploy", "controller", "controller-v2-lqr")
         self.machine.baton("deploy", "actuator", "actuator-v2", "--allow-change", "120")
         self.machine.baton("deploy", "controller", "controller-v6-crash-soon", "--force")
         self.machine.baton("soak", "controller", "controller-v1-pd", "100")
-        table, _, text = self.machine.counts()
-        self.assertIn("| Times the pole fell | 0 |", text)
 
 
 if __name__ == "__main__":

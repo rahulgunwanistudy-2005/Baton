@@ -63,6 +63,10 @@ backend_version(controller-v2-lqr controller_lqr.c)
 backend_version(controller-v3-unstable controller_lqr.c K_THETA_GAIN=14.0 K_OMEGA_GAIN=4.0)
 backend_version(controller-v4-crash controller_lqr.c CRASH_AFTER=1000)
 backend_version(controller-v5-stall controller_lqr.c STALL_AFTER=1000)
+set(BATON_PROPOSED "" CACHE STRING "Gains for controller-proposed, set by tools/propose.py")
+if(BATON_PROPOSED)
+  backend_version(controller-proposed controller_lqr.c ${BATON_PROPOSED})
+endif()
 backend_version(actuator-v1 actuator.c)
 backend_version(actuator-v1.1 actuator.c)
 backend_version(actuator-v2 actuator.c OFFSET=DAC_TRUE_OFFSET)
@@ -114,5 +118,7 @@ if(BUILD_TESTING)
     add_test(NAME test_system
              COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_system.py
                      ${CMAKE_BINARY_DIR})
+    add_test(NAME test_propose
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_propose.py)
   endif()
 endif()

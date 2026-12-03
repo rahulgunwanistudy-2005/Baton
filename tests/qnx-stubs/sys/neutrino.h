@@ -8,6 +8,10 @@
 #include <sys/uio.h>
 #include <time.h>
 
+#ifndef EOK
+#define EOK 0
+#endif
+
 typedef long rcvid_t;
 typedef struct iovec iov_t;
 
@@ -45,7 +49,9 @@ int ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags);
 int ConnectDetach(int coid);
 rcvid_t MsgReceive(int chid, void *msg, size_t bytes, struct _msg_info *info);
 int MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info);
+long MsgSend(int coid, const void *smsg, size_t sbytes, void *rmsg, size_t rbytes);
 long MsgSendv_r(int coid, const iov_t *siov, size_t sparts, const iov_t *riov, size_t rparts);
+int MsgReply(rcvid_t rcvid, long status, const void *msg, size_t bytes);
 int MsgReply_r(rcvid_t rcvid, long status, const void *msg, size_t bytes);
 int MsgError(rcvid_t rcvid, int error);
 int MsgError_r(rcvid_t rcvid, int error);

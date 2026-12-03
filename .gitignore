@@ -4,3 +4,7 @@
 *.o
 .DS_Store
 compile_commands.json
+/codelab/front
+/codelab/worker
+/codelab/client
+__pycache__/

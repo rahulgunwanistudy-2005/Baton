@@ -1,0 +1,41 @@
+# QNX security policy for Baton. The front can call a backend version, but a backend can
+# call no other Baton program.
+#
+# Not yet compiled or run. Add it to the system policy, then:
+#   secpolcompile -o secpol.bin system.secpol baton.secpol
+#   on -T baton_front_t /system/baton/baton-front ...   (likewise for the other programs)
+# secpolmonitor lists any permission that is missing.
+
+type baton_front_t;
+type baton_backend_t;
+type baton_plant_t;
+type baton_loop_t;
+type baton_telemetry_t;
+type baton_cli_t;
+
+# One channel type for each path the front serves.
+type baton_ctl_t;
+type baton_status_t;
+type baton_service_t;
+
+allow { baton_front_t baton_plant_t } self:ability { pathspace };
+allow baton_front_t self:ability { spawn };
+
+allow_attach baton_front_t /dev/baton/ctl baton_ctl_t;
+allow_attach baton_front_t /dev/baton/status baton_status_t;
+allow_attach baton_front_t /dev/baton/controller baton_service_t;
+allow_attach baton_front_t /dev/baton/actuator baton_service_t;
+allow_attach baton_plant_t /dev/plant;
+
+# Every version the front starts becomes a backend. No rule lets a backend connect to
+# another Baton program, so a bad version cannot reach the motor or the operator commands.
+default_spawn_type baton_front_t baton_backend_t;
+allow baton_front_t baton_backend_t:channel connect;
+
+# The loop, telemetry and CLI read the plant; the front also writes to it. A connect rule
+# cannot tell reads from writes, so those programs are trusted. Backends are not.
+allow { baton_front_t baton_loop_t baton_telemetry_t baton_cli_t }
+      baton_plant_t:channel connect;
+allow baton_loop_t baton_service_t:channel connect;
+allow { baton_telemetry_t baton_cli_t } baton_status_t:channel connect;
+allow baton_cli_t baton_ctl_t:channel connect;

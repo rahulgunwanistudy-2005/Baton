@@ -83,3 +83,6 @@ target_link_libraries(baton-loop PRIVATE baton_common baton_port)
 
 add_executable(baton cli/baton.c cli/report.c)
 target_link_libraries(baton PRIVATE baton_common baton_port)
+
+add_executable(baton-telemetry telemetry/main.c telemetry/json.c)
+target_link_libraries(baton-telemetry PRIVATE baton_common baton_port ${SOCKET_LIBS})

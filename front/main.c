@@ -18,20 +18,28 @@
 
 #define LANE_PRIORITY 50
 #define UPGRADE_THREAD_PRIORITY 20
+#define STATUS_PRIORITY 10
 
 struct front {
     uint64_t start_ns;
     struct lane lanes[LANE_COUNT];
 };
 
-static void reply_status(struct front *f, const struct ipc_message *msg, uint64_t since)
+static void on_status(void *ctx, const struct ipc_message *msg)
 {
+    struct front *f = ctx;
+    struct baton_status_query query;
     struct baton_status status = {.now_ns = os_now_ns(), .start_ns = f->start_ns};
 
+    if (msg->len != sizeof(query)) {
+        ipc_fail(msg->rcvid, EBADMSG);
+        return;
+    }
+    memcpy(&query, msg->data, sizeof(query));
     for (int i = 0; i < LANE_COUNT; i++) {
         lane_status(&f->lanes[i], &status.lane[i]);
     }
-    status.event_count = events_since(since, status.events, BATON_STATUS_EVENTS);
+    status.event_count = events_since(query.since_event, status.events, BATON_STATUS_EVENTS);
     ipc_reply(msg->rcvid, &status, sizeof(status));
 }
 
@@ -47,10 +55,6 @@ static void on_control(void *ctx, const struct ipc_message *msg)
     memcpy(&ctl, msg->data, sizeof(ctl));
     ctl.version[sizeof(ctl.version) - 1] = '\0';
 
-    if (ctl.op == CTL_STATUS) {
-        reply_status(f, msg, ctl.since_event);
-        return;
-    }
     int rc = -EINVAL;
     if (ctl.lane < LANE_COUNT &&
         (ctl.op == CTL_DEPLOY || ctl.op == CTL_ROLLBACK || ctl.op == CTL_SOAK)) {
@@ -61,6 +65,15 @@ static void on_control(void *ctx, const struct ipc_message *msg)
     } else {
         ipc_fail(msg->rcvid, -rc);
     }
+}
+
+static void *serve_status(void *front)
+{
+    const struct ipc_service service = {.on_message = on_status, .ctx = front, .mode = 0666};
+    const int rc = ipc_serve(BATON_PATH_STATUS, &service);
+
+    LOG("cannot serve %s: %s", BATON_PATH_STATUS, strerror(-rc));
+    _Exit(1);
 }
 
 static int start_lane(struct lane *l, const struct lane_config *config)
@@ -147,7 +160,12 @@ int main(int argc, char **argv)
         start_lane(&front.lanes[LANE_ACTUATOR], &actuator) != 0) {
         return 1;
     }
-    const struct ipc_service service = {.on_message = on_control, .ctx = &front};
+    pthread_t status_thread;
+    if (os_thread_start(&status_thread, STATUS_PRIORITY, serve_status, &front) != 0) {
+        return 1;
+    }
+    const struct ipc_service service = {
+        .on_message = on_control, .ctx = &front, .mode = 0600};
     const int rc = ipc_serve(BATON_PATH_CTL, &service);
     LOG("cannot serve %s: %s", BATON_PATH_CTL, strerror(-rc));
     return 1;

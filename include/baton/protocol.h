@@ -3,14 +3,16 @@
  *
  *   client  -> front    request (op HANDLE) on /dev/baton/controller or /dev/baton/actuator
  *   front   -> backend  request (HANDLE, EXPORT, IMPORT) on the backend's private channel
- *   cli     -> front    control request on /dev/baton/ctl
+ *   cli     -> front    command on /dev/baton/ctl
+ *   anyone  -> front    status query on /dev/baton/status
  */
 #ifndef BATON_PROTOCOL_H
 #define BATON_PROTOCOL_H
 
 #include <stdint.h>
 
-#define BATON_PATH_CTL "/dev/baton/ctl"
+#define BATON_PATH_CTL "/dev/baton/ctl"       /* commands; operator only */
+#define BATON_PATH_STATUS "/dev/baton/status" /* read-only */
 #define BATON_PATH_CONTROLLER "/dev/baton/controller"
 #define BATON_PATH_ACTUATOR "/dev/baton/actuator"
 #define BATON_PATH_PLANT "/dev/plant"
@@ -109,10 +111,9 @@ enum baton_lane_id {
 };
 
 enum baton_ctl_op {
-    CTL_STATUS = 1,
-    CTL_DEPLOY = 2,
-    CTL_ROLLBACK = 3,
-    CTL_SOAK = 4, /* swap back and forth `arg` times, for testing */
+    CTL_DEPLOY = 1,
+    CTL_ROLLBACK = 2,
+    CTL_SOAK = 3, /* swap back and forth `arg` times, for testing */
 };
 
 #define DEPLOY_FORCE 0x1u /* skip the shadow gate */
@@ -122,8 +123,11 @@ struct baton_ctl {
     uint32_t lane;
     uint32_t flags;
     int32_t arg;          /* CTL_DEPLOY: declared output change; CTL_SOAK: swap count */
-    uint64_t since_event; /* CTL_STATUS: return only events with a larger id */
     char version[BATON_NAME_MAX];
+};
+
+struct baton_status_query {
+    uint64_t since_event; /* return only events with a larger id */
 };
 
 enum baton_phase {

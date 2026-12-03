@@ -39,7 +39,7 @@ static const char NOT_FOUND[] =
     "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
 struct telemetry {
-    int plant, ctl;
+    int plant, front;
     const struct loop_stats *loop;
     const char *ui_path;
     int viewers[MAX_VIEWERS];
@@ -129,12 +129,12 @@ static void drop_viewer(struct telemetry *t, int index)
 static void broadcast(struct telemetry *t)
 {
     static char buf[16384];
-    const struct baton_ctl query = {.op = CTL_STATUS};
+    const struct baton_status_query query = {0};
     const struct plant_request read_request = {.op = PLANT_OP_READ};
     struct plant_sample plant;
 
     if (t->viewer_count == 0 ||
-        ipc_call(t->ctl, &query, sizeof(query), &t->status, sizeof(t->status), NS_PER_S) !=
+        ipc_call(t->front, &query, sizeof(query), &t->status, sizeof(t->status), NS_PER_S) !=
             sizeof(t->status) ||
         ipc_call(t->plant, &read_request, sizeof(read_request), &plant, sizeof(plant),
                  NS_PER_S) != sizeof(plant)) {
@@ -261,7 +261,7 @@ int main(int argc, char **argv)
     }
     LOG("http://%s:%lu", address, port);
     t.plant = ipc_open_waiting(BATON_PATH_PLANT);
-    t.ctl = ipc_open_waiting(BATON_PATH_CTL);
+    t.front = ipc_open_waiting(BATON_PATH_STATUS);
 
     for (uint64_t next = os_now_ns();; next += FRAME_NS) {
         uint64_t now;

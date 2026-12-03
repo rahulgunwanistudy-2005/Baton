@@ -135,7 +135,7 @@ static int socket_address(const char *address, struct sockaddr_un *sun)
     return n < (int)sizeof(sun->sun_path) ? 0 : -ENAMETOOLONG;
 }
 
-static int listen_at(const char *address)
+static int listen_at(const char *address, unsigned mode)
 {
     struct sockaddr_un sun;
     const int rc = socket_address(address, &sun);
@@ -155,7 +155,8 @@ static int listen_at(const char *address)
     }
     fcntl(fd, F_SETFD, FD_CLOEXEC);
     unlink(sun.sun_path);
-    if (bind(fd, (struct sockaddr *)&sun, sizeof(sun)) == -1 || listen(fd, 16) == -1) {
+    if (bind(fd, (struct sockaddr *)&sun, sizeof(sun)) == -1 ||
+        chmod(sun.sun_path, (mode_t)mode) == -1 || listen(fd, 16) == -1) {
         const int error = errno;
         close(fd);
         return -error;
@@ -227,7 +228,7 @@ static void serve_forever(int listener, const struct ipc_service *svc)
 
 int ipc_serve(const char *path, const struct ipc_service *svc)
 {
-    const int listener = listen_at(path);
+    const int listener = listen_at(path, svc->mode);
     if (listener < 0) {
         return listener;
     }
@@ -242,7 +243,7 @@ int ipc_serve_private(int announce_fd, const struct ipc_service *svc)
 
     snprintf(address, sizeof(address), "@%s/backend.%d", run != NULL ? run : "/tmp/baton",
              (int)getpid());
-    const int listener = listen_at(address);
+    const int listener = listen_at(address, 0600);
     if (listener < 0) {
         return listener;
     }

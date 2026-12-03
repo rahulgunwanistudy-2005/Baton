@@ -49,10 +49,18 @@ static int parse_lane(const char *name)
     return -1;
 }
 
-static int get_status(int conn, uint64_t since, struct baton_status *status)
+static int get_status(uint64_t since, struct baton_status *status)
 {
-    const struct baton_ctl ctl = {.op = CTL_STATUS, .since_event = since};
-    const ssize_t n = ipc_call(conn, &ctl, sizeof(ctl), status, sizeof(*status), 0);
+    static int conn = -1;
+    const struct baton_status_query query = {.since_event = since};
+
+    if (conn < 0) {
+        conn = ipc_open(BATON_PATH_STATUS);
+    }
+    if (conn < 0) {
+        return conn;
+    }
+    const ssize_t n = ipc_call(conn, &query, sizeof(query), status, sizeof(*status), 0);
     return n == sizeof(*status) ? 0 : n < 0 ? (int)n : -EBADMSG;
 }
 
@@ -79,12 +87,12 @@ static bool ends_command(uint32_t type)
 }
 
 /* Print events and progress until the command ends. Returns the process exit status. */
-static int follow(int conn, uint32_t lane, uint64_t since)
+static int follow(uint32_t lane, uint64_t since)
 {
     static struct baton_status status;
 
     for (;;) {
-        const int rc = get_status(conn, since, &status);
+        const int rc = get_status(since, &status);
         if (rc != 0) {
             return die("status", rc);
         }
@@ -109,13 +117,14 @@ static int follow(int conn, uint32_t lane, uint64_t since)
     }
 }
 
-static int send_command(int conn, const struct baton_ctl *ctl)
+static int send_command(const struct baton_ctl *ctl)
 {
     static struct baton_status status;
-    int rc = get_status(conn, 0, &status);
+    int rc = get_status(0, &status);
 
     if (rc == 0) {
-        rc = (int)ipc_call(conn, ctl, sizeof(*ctl), NULL, 0, 0);
+        const int conn = ipc_open(BATON_PATH_CTL);
+        rc = conn < 0 ? conn : (int)ipc_call(conn, ctl, sizeof(*ctl), NULL, 0, 0);
     }
     if (rc == -EBUSY) {
         fprintf(stderr, "baton: an upgrade is already in progress on this lane\n");
@@ -125,7 +134,7 @@ static int send_command(int conn, const struct baton_ctl *ctl)
         fprintf(stderr, "baton: there is no previous version to return to\n");
         return 1;
     }
-    return rc < 0 ? die("command refused", rc) : follow(conn, ctl->lane, last_event_id(&status));
+    return rc < 0 ? die("command refused", rc) : follow(ctl->lane, last_event_id(&status));
 }
 
 static int set_version(struct baton_ctl *ctl, const char *version)
@@ -136,7 +145,7 @@ static int set_version(struct baton_ctl *ctl, const char *version)
                : -1;
 }
 
-static int deploy(int conn, int argc, char **argv)
+static int deploy(int argc, char **argv)
 {
     struct baton_ctl ctl = {.op = CTL_DEPLOY};
     const int lane = argc >= 2 ? parse_lane(argv[0]) : -1;
@@ -154,17 +163,17 @@ static int deploy(int conn, int argc, char **argv)
             return usage();
         }
     }
-    return send_command(conn, &ctl);
+    return send_command(&ctl);
 }
 
-static int rollback(int conn, int argc, char **argv)
+static int rollback(int argc, char **argv)
 {
     const int lane = argc == 1 ? parse_lane(argv[0]) : -1;
     const struct baton_ctl ctl = {.op = CTL_ROLLBACK, .lane = (uint32_t)lane};
-    return lane < 0 ? usage() : send_command(conn, &ctl);
+    return lane < 0 ? usage() : send_command(&ctl);
 }
 
-static int soak(int conn, int argc, char **argv)
+static int soak(int argc, char **argv)
 {
     struct baton_ctl ctl = {.op = CTL_SOAK};
     const int lane = argc == 3 ? parse_lane(argv[0]) : -1;
@@ -174,7 +183,7 @@ static int soak(int conn, int argc, char **argv)
     }
     ctl.lane = (uint32_t)lane;
     ctl.arg = atoi(argv[2]);
-    return send_command(conn, &ctl);
+    return send_command(&ctl);
 }
 
 int main(int argc, char **argv)
@@ -184,26 +193,22 @@ int main(int argc, char **argv)
     if (argc < 2) {
         return usage();
     }
-    const int conn = ipc_open(BATON_PATH_CTL);
-    if (conn < 0) {
-        return die("cannot reach baton-front", conn);
-    }
     if (strcmp(argv[1], "deploy") == 0) {
-        return deploy(conn, argc - 2, argv + 2);
+        return deploy(argc - 2, argv + 2);
     }
     if (strcmp(argv[1], "rollback") == 0) {
-        return rollback(conn, argc - 2, argv + 2);
+        return rollback(argc - 2, argv + 2);
     }
     if (strcmp(argv[1], "soak") == 0) {
-        return soak(conn, argc - 2, argv + 2);
+        return soak(argc - 2, argv + 2);
     }
     const bool wants_report = strcmp(argv[1], "report") == 0;
     if (!wants_report && strcmp(argv[1], "status") != 0) {
         return usage();
     }
-    const int rc = get_status(conn, 0, &status);
+    const int rc = get_status(0, &status);
     if (rc != 0) {
-        return die("status", rc);
+        return die("cannot reach baton-front", rc);
     }
     const struct loop_stats *loop = os_shm_map(BATON_SHM_LOOP, sizeof(*loop), 0);
     struct plant_sample sample;

@@ -67,7 +67,7 @@ int ipc_serve(const char *path, const struct ipc_service *svc)
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs, _RESMGR_IO_NFUNCS, &io_funcs);
     io_funcs.msg = handle_message;
     io_funcs.unblock = handle_unblock;
-    iofunc_attr_init(&ep.attr, S_IFCHR | 0660, NULL, NULL);
+    iofunc_attr_init(&ep.attr, S_IFCHR | svc->mode, NULL, NULL);
 
     if (resmgr_attach(dpp, &resmgr_attr, path, _FTYPE_ANY, 0, &connect_funcs, &io_funcs,
                       &ep.attr) == -1) {

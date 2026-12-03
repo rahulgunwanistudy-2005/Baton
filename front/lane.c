@@ -211,7 +211,7 @@ static int on_cancel(void *ctx, ipc_rcvid rcvid)
 void *lane_serve(void *lane)
 {
     struct lane *l = lane;
-    const struct ipc_service service = {on_message, on_cancel, l};
+    const struct ipc_service service = {on_message, on_cancel, l, 0660};
     const int rc = ipc_serve(l->config.path, &service);
 
     LOG("cannot serve %s: %s", l->config.path, strerror(-rc));

@@ -32,6 +32,7 @@ struct ipc_service {
      * rcvid was being held and has now been failed. */
     int (*on_cancel)(void *ctx, ipc_rcvid rcvid);
     void *ctx;
+    unsigned mode; /* permission bits of a public name */
 };
 
 /* Serve a public name. Returns a negative errno only if it cannot be created. */

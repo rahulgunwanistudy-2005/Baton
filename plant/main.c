@@ -120,7 +120,7 @@ int main(int argc, char **argv)
     restart(&plant);
     plant.push_period_ns = (uint64_t)(push_seconds * NS_PER_S);
 
-    const struct ipc_service service = {.on_message = on_message, .ctx = &plant};
+    const struct ipc_service service = {.on_message = on_message, .ctx = &plant, .mode = 0666};
     const int rc = ipc_serve(BATON_PATH_PLANT, &service);
     LOG("cannot serve %s: %s", BATON_PATH_PLANT, strerror(-rc));
     return 1;

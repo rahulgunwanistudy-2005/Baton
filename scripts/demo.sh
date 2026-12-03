@@ -1,21 +1,27 @@
 #!/bin/sh
-# Run the whole system on a development host: plant, front and control loop.
-# Usage: scripts/demo.sh [build directory]. Stop it with Ctrl-C.
+# Run the whole system: plant, front, control loop and telemetry. Stop it with Ctrl-C.
+# Usage: scripts/demo.sh [directory holding the programs]
 set -eu
-build=${1:-build}
+bin=${1:-build}
+if [ "$(uname -s)" = QNX ]; then
+    timeout_us=800
+    telemetry="-b 0.0.0.0 -u $bin/index.html"
+else
+    # A desktop scheduler is not real-time, so allow backends longer than on QNX.
+    timeout_us=20000
+    telemetry=
+fi
 pids=
 trap 'kill $pids 2>/dev/null || true' EXIT
 trap 'exit 130' INT TERM
 
-"$build/baton-plant" &
+"$bin/baton-plant" &
 pids="$pids $!"
-# A desktop scheduler is not real-time, so allow backends longer than on QNX.
-"$build/baton-front" -d "$build/backends" -t "${BATON_TIMEOUT_US:-20000}" &
+"$bin/baton-front" -d "$bin/backends" -t "${BATON_TIMEOUT_US:-$timeout_us}" &
 pids="$pids $!"
-"$build/baton-loop" -r "${BATON_RATE:-500}" &
+"$bin/baton-loop" -r "${BATON_RATE:-500}" &
 pids="$pids $!"
-if [ -x "$build/baton-telemetry" ]; then
-    "$build/baton-telemetry" &
-    pids="$pids $!"
-fi
+# $telemetry is split into words on purpose.
+"$bin/baton-telemetry" $telemetry &
+pids="$pids $!"
 wait

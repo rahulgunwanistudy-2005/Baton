@@ -12,7 +12,7 @@ jobs:
     env:
       BATON_SOAK: "200"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo sysctl vm.mmap_rnd_bits=28 # thread sanitizer needs this
       - run: cmake -B build -DCMAKE_C_FLAGS=-Werror ${{ matrix.options }}
       - run: cmake --build build -j4
@@ -20,7 +20,7 @@ jobs:
   qnx-types:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           for f in port/ipc_qnx.c port/os_qnx.c; do
             gcc -std=gnu11 -fsyntax-only -Wall -Wextra -Werror -D_GNU_SOURCE \
@@ -29,8 +29,8 @@ jobs:
   ui:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm ci && npm run build

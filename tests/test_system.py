@@ -102,7 +102,9 @@ class BatonTest(unittest.TestCase):
             code, out = self.machine.baton("deploy", "controller", "controller-v6-crash-soon",
                                            "--force")
             self.assertEqual(code, 1, out)
-            self.assertRegex(out, r"rolled back to controller-v1-pd at #\d+: crashed")
+            # While the system writes a core file the process looks hung rather than gone.
+            self.assertRegex(out, r"rolled back to controller-v1-pd at #\d+: "
+                                  r"(crashed|stopped answering)")
         self.assertEqual(self.active()[0], "controller-v1-pd")
 
     def test_stall_after_promotion_rolls_back(self):

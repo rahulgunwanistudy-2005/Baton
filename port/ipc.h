@@ -43,6 +43,8 @@ int ipc_serve_private(int announce_fd, const struct ipc_service *svc);
 /* Connect to a public path or to an announced private address. Returns a connection
  * or a negative errno. A connection must be used by one thread at a time. */
 int ipc_open(const char *address);
+/* As ipc_open(), but waits for the server to appear. */
+int ipc_open_waiting(const char *path);
 void ipc_close(int conn);
 
 /* Send and block for the reply. timeout_ns == 0 waits forever.

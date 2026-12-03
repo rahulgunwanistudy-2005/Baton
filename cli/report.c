@@ -12,7 +12,8 @@ const char *baton_phase_name(uint32_t phase)
     return phase < sizeof(names) / sizeof(names[0]) ? names[phase] : "unknown";
 }
 
-void report_summary(const struct baton_status *status, const struct loop_stats *loop)
+void report_summary(const struct baton_status *status, const struct loop_stats *loop,
+                    const struct plant_sample *plant)
 {
     for (int i = 0; i < LANE_COUNT; i++) {
         const struct baton_lane_status *l = &status->lane[i];
@@ -25,16 +26,25 @@ void report_summary(const struct baton_status *status, const struct loop_stats *
         printf("%-16s deadlines met %" PRIu64 " of %" PRIu64 ", errors %" PRIu64 "\n",
                "Control loop", loop->ticks - loop->missed, loop->ticks, loop->errors);
     }
+    if (plant != NULL) {
+        printf("%-16s falls %" PRIu64 " after %" PRIu64 " pushes\n", "Pole", plant->falls,
+               plant->pushes);
+    }
 }
 
-void report_print(const struct baton_status *status, const struct loop_stats *loop)
+void report_print(const struct baton_status *status, const struct loop_stats *loop,
+                  const struct plant_sample *plant)
 {
     const uint64_t uptime_ms = (status->now_ns - status->start_ns) / 1000000;
 
     printf("# Baton report\n\nUptime: %" PRIu64 ".%" PRIu64 " s\n", uptime_ms / 1000,
            uptime_ms % 1000 / 100);
+    printf("\n## Machine\n\n| Measure | Count |\n|---|---|\n");
+    if (plant != NULL) {
+        printf("| Times the pole was pushed | %" PRIu64 " |\n", plant->pushes);
+        printf("| Times the pole fell | %" PRIu64 " |\n", plant->falls);
+    }
     if (loop != NULL) {
-        printf("\n## Control loop\n\n| Measure | Count |\n|---|---|\n");
         printf("| Deadlines | %" PRIu64 " |\n", loop->ticks);
         printf("| Deadlines missed | %" PRIu64 " |\n", loop->missed);
         printf("| Requests that returned an error | %" PRIu64 " |\n", loop->errors);

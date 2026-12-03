@@ -19,11 +19,10 @@ int lane_init(struct lane *l, const struct lane_config *config)
     mirror_init(&l->mirror);
     l->status.gate = config->gate;
     if (config->id == LANE_ACTUATOR) {
-        l->sink_conn = ipc_open(BATON_PATH_PLANT);
-        if (l->sink_conn < 0) {
-            return l->sink_conn;
-        }
+        l->sink_conn = ipc_open_waiting(BATON_PATH_PLANT);
     }
+    /* A checkpoint from an earlier run describes a machine that has since moved on. */
+    os_shm_unlink(config->checkpoint_name);
     l->checkpoint = os_shm_map(config->checkpoint_name, sizeof(*l->checkpoint), 1);
     return l->checkpoint != NULL ? 0 : -ENOMEM;
 }

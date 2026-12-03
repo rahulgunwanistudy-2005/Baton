@@ -20,15 +20,6 @@
 
 #define LOOP_PRIORITY 50
 
-static int connect_retrying(const char *path)
-{
-    int conn;
-    while ((conn = ipc_open(path)) < 0) {
-        os_sleep_ns(20 * NS_PER_MS);
-    }
-    return conn;
-}
-
 static int ask(int conn, const void *in, size_t in_len, void *out, size_t out_len)
 {
     struct baton_request req = {.op = BATON_OP_HANDLE, .len = (uint32_t)in_len};
@@ -89,9 +80,9 @@ int main(int argc, char **argv)
     atomic_store(&stats->errors, 0);
     atomic_store(&stats->worst_ns, 0);
 
-    const int plant = connect_retrying(BATON_PATH_PLANT);
-    const int controller = connect_retrying(BATON_PATH_CONTROLLER);
-    const int actuator = connect_retrying(BATON_PATH_ACTUATOR);
+    const int plant = ipc_open_waiting(BATON_PATH_PLANT);
+    const int controller = ipc_open_waiting(BATON_PATH_CONTROLLER);
+    const int actuator = ipc_open_waiting(BATON_PATH_ACTUATOR);
     struct os_ticker ticker;
 
     os_set_priority(LOOP_PRIORITY);

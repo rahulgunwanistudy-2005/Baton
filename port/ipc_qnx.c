@@ -140,6 +140,9 @@ int ipc_open(const char *address)
 
 void ipc_close(int conn)
 {
+    if (conn < 0) {
+        return;
+    }
     /* File descriptors are connections too, but close() also tells a resource manager. */
     if (conn & _NTO_SIDE_CHANNEL) {
         ConnectDetach(conn);

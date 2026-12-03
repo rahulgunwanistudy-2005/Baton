@@ -229,15 +229,6 @@ static int listen_on(const char *address, uint16_t port)
     return bind(fd, (struct sockaddr *)&sin, sizeof(sin)) == 0 && listen(fd, 8) == 0 ? fd : -1;
 }
 
-static int connect_retrying(const char *path)
-{
-    int conn;
-    while ((conn = ipc_open(path)) < 0) {
-        os_sleep_ns(100 * NS_PER_MS);
-    }
-    return conn;
-}
-
 int main(int argc, char **argv)
 {
     static struct telemetry t = {.ui_path = "ui/dist/index.html"};
@@ -269,8 +260,8 @@ int main(int argc, char **argv)
         return 1;
     }
     LOG("http://%s:%lu", address, port);
-    t.plant = connect_retrying(BATON_PATH_PLANT);
-    t.ctl = connect_retrying(BATON_PATH_CTL);
+    t.plant = ipc_open_waiting(BATON_PATH_PLANT);
+    t.ctl = ipc_open_waiting(BATON_PATH_CTL);
 
     for (uint64_t next = os_now_ns();; next += FRAME_NS) {
         uint64_t now;

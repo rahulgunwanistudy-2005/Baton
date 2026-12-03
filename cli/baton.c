@@ -56,6 +56,17 @@ static int get_status(int conn, uint64_t since, struct baton_status *status)
     return n == sizeof(*status) ? 0 : n < 0 ? (int)n : -EBADMSG;
 }
 
+static int get_plant(struct plant_sample *sample)
+{
+    const struct plant_request req = {.op = PLANT_OP_READ};
+    const int conn = ipc_open(BATON_PATH_PLANT);
+    const ssize_t n =
+        conn < 0 ? conn : ipc_call(conn, &req, sizeof(req), sample, sizeof(*sample), NS_PER_S);
+
+    ipc_close(conn);
+    return n == sizeof(*sample) ? 0 : -EIO;
+}
+
 static uint64_t last_event_id(const struct baton_status *status)
 {
     return status->event_count > 0 ? status->events[status->event_count - 1].id : 0;
@@ -195,10 +206,12 @@ int main(int argc, char **argv)
         return die("status", rc);
     }
     const struct loop_stats *loop = os_shm_map(BATON_SHM_LOOP, sizeof(*loop), 0);
+    struct plant_sample sample;
+    const struct plant_sample *plant = get_plant(&sample) == 0 ? &sample : NULL;
     if (wants_report) {
-        report_print(&status, loop);
+        report_print(&status, loop, plant);
     } else {
-        report_summary(&status, loop);
+        report_summary(&status, loop, plant);
     }
     return 0;
 }

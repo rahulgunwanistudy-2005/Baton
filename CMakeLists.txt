@@ -34,7 +34,8 @@ else()
   endif()
 endif()
 
-add_library(baton_port STATIC port/ipc_${PORT}.c port/os_${PORT}.c port/os_common.c)
+add_library(baton_port STATIC port/ipc_${PORT}.c port/ipc_common.c port/os_${PORT}.c
+                              port/os_common.c)
 target_include_directories(baton_port PUBLIC port)
 target_link_libraries(baton_port PUBLIC ${PLATFORM_LIBS})
 
@@ -86,3 +87,32 @@ target_link_libraries(baton PRIVATE baton_common baton_port)
 
 add_executable(baton-telemetry telemetry/main.c telemetry/json.c)
 target_link_libraries(baton-telemetry PRIVATE baton_common baton_port ${SOCKET_LIBS})
+
+# ---- Tests ------------------------------------------------------------------------
+include(CTest)
+if(BUILD_TESTING)
+  backend_version(controller-v6-crash-soon controller_lqr.c CRASH_AFTER=50)
+  backend_version(controller-v7-stall-soon controller_lqr.c STALL_AFTER=50)
+
+  function(unit_test name)
+    add_executable(${name} tests/${name}.c ${ARGN})
+    add_test(NAME ${name} COMMAND ${name})
+  endfunction()
+  unit_test(test_state)
+  target_link_libraries(test_state PRIVATE baton_common)
+  unit_test(test_judge)
+  target_link_libraries(test_judge PRIVATE baton_judge)
+  unit_test(test_mirror front/mirror.c)
+  target_include_directories(test_mirror PRIVATE front)
+  target_link_libraries(test_mirror PRIVATE baton_common baton_port)
+  unit_test(test_json telemetry/json.c)
+  target_include_directories(test_json PRIVATE telemetry)
+  target_link_libraries(test_json PRIVATE ${PLATFORM_LIBS})
+
+  find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_FOUND AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME test_system
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_system.py
+                     ${CMAKE_BINARY_DIR})
+  endif()
+endif()

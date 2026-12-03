@@ -91,8 +91,9 @@ Read more: [how it is built](docs/architecture.md) and [the messages](docs/proto
 
 ## Results
 
-From `BATON_SOAK=1000 BATON_CRASHES=50 python3 tests/test_system.py build` on a Mac,
-3 December 2026. Every row is checked by the test.
+From [this public run](https://github.com/rahulgunwanistudy-2005/Baton/actions/runs/47028264987)
+on GitHub's Linux machines, 3 December 2026. Every push runs it again. To run it yourself:
+`BATON_SOAK=1000 BATON_CRASHES=50 python3 tests/test_system.py build`.
 
 | Test | Result |
 |---|---|
@@ -103,8 +104,8 @@ From `BATON_SOAK=1000 BATON_CRASHES=50 python3 tests/test_system.py build` on a 
 | Deploy a driver whose output changed, undeclared | Rejected in shadow |
 | Kill the running version | Restarted from its checkpoint, 0 requests dropped |
 
-Missed deadlines are not in the table. macOS misses some by itself, so that count means
-something only on QNX.
+Missed deadlines are not in the table. macOS and Linux desktops miss some by themselves, so that
+count means something only on QNX. Keep a Mac awake during the test: sleep pauses the robot.
 
 ## Which QNX features it uses
 

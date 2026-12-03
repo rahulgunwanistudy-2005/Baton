@@ -1,0 +1,1 @@
+#define _IOMGR_PRIVATE_BASE 0x8000

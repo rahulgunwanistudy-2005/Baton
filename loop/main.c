@@ -91,7 +91,11 @@ int main(int argc, char **argv)
         return 1;
     }
     for (unsigned long i = 0; ticks == 0 || i < ticks; i++) {
-        const uint64_t released = os_ticker_wait(&ticker);
+        uint64_t skipped;
+        const uint64_t released = os_ticker_wait(&ticker, &skipped);
+        /* A release that never ran is a deadline missed. */
+        atomic_fetch_add(&stats->ticks, skipped);
+        atomic_fetch_add(&stats->missed, skipped);
         if (control_step(plant, controller, actuator, (double)period / NS_PER_S) != 0) {
             atomic_fetch_add(&stats->errors, 1);
         }

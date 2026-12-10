@@ -80,16 +80,20 @@ int os_ticker_start(struct os_ticker *ticker, uint64_t period_ns)
     return timer_settime(timer, TIMER_ABSTIME, &spec, NULL) == -1 ? -errno : 0;
 }
 
-uint64_t os_ticker_wait(struct os_ticker *ticker)
+uint64_t os_ticker_wait(struct os_ticker *ticker, uint64_t *skipped)
 {
+    /*
+     * The kernel merges expirations it could not deliver, so pulses are not one per
+     * period. Wait for one at or after the next release; earlier ones were for releases
+     * already skipped.
+     */
     struct _pulse pulse;
+    uint64_t now;
     do {
         MsgReceivePulse(ticker->channel, &pulse, sizeof(pulse), NULL);
-    } while (pulse.code != TICK_PULSE);
-
-    const uint64_t released = ticker->next_ns;
-    ticker->next_ns += ticker->period_ns;
-    return released;
+        now = os_now_ns();
+    } while (pulse.code != TICK_PULSE || now < ticker->next_ns);
+    return os_ticker_release(ticker, now, skipped);
 }
 
 short os_spawn_set_priority(posix_spawnattr_t *attr, int priority)

@@ -144,3 +144,15 @@ void os_shm_unlink(const char *name)
 {
     shm_unlink(name);
 }
+
+uint64_t os_ticker_release(struct os_ticker *ticker, uint64_t now, uint64_t *skipped)
+{
+    *skipped = 0;
+    if (now >= ticker->next_ns + ticker->period_ns) {
+        *skipped = (now - ticker->next_ns) / ticker->period_ns;
+        ticker->next_ns += *skipped * ticker->period_ns;
+    }
+    const uint64_t released = ticker->next_ns;
+    ticker->next_ns += ticker->period_ns;
+    return released;
+}

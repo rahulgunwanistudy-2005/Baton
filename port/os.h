@@ -35,8 +35,12 @@ struct os_ticker {
     int connection;
 };
 int os_ticker_start(struct os_ticker *ticker, uint64_t period_ns);
-/* Blocks until the next release and returns its nominal time. */
-uint64_t os_ticker_wait(struct os_ticker *ticker);
+/*
+ * Blocks until the next release and returns its nominal time. Releases that passed while
+ * the caller was late, or that the system never delivered, are skipped rather than run in
+ * a burst; *skipped says how many.
+ */
+uint64_t os_ticker_wait(struct os_ticker *ticker, uint64_t *skipped);
 
 /* Start argv[0] and wait for the address it announces. Returns pid or negative errno. */
 pid_t os_spawn_server(char *const argv[], int priority, char *address, size_t cap,

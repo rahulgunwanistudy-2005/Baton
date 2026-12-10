@@ -54,15 +54,13 @@ int os_ticker_start(struct os_ticker *ticker, uint64_t period_ns)
     return 0;
 }
 
-uint64_t os_ticker_wait(struct os_ticker *ticker)
+uint64_t os_ticker_wait(struct os_ticker *ticker, uint64_t *skipped)
 {
-    const uint64_t released = ticker->next_ns;
     const uint64_t now = os_now_ns();
-    if (released > now) {
-        os_sleep_ns(released - now);
+    if (ticker->next_ns > now) {
+        os_sleep_ns(ticker->next_ns - now);
     }
-    ticker->next_ns += ticker->period_ns;
-    return released;
+    return os_ticker_release(ticker, os_now_ns(), skipped);
 }
 
 short os_spawn_set_priority(posix_spawnattr_t *attr, int priority)

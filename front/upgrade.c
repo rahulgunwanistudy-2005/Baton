@@ -365,18 +365,31 @@ static void soak(struct lane *l, const struct baton_ctl *command)
     events_add(l->config.id, EVENT_DEPLOY, l->seq, "soak: %d swaps between %s and %s",
                command->arg, l->active->version, spare->version);
     set_phase(l, PHASE_CUTOVER, spare);
+    struct verdict stop = {.pass = true};
     while (done < command->arg) {
         struct proc *old = l->active;
         const char *why;
-        if (upgrade_interrupted(l, &why) || cut_over(l, spare, NULL) != 0) {
+        if (upgrade_interrupted(l, &why)) {
+            snprintf(stop.why, sizeof(stop.why), "%s", why);
+            stop.pass = false;
+            break;
+        }
+        const int rc = cut_over(l, spare, NULL);
+        if (rc != 0) {
+            stop = failed_call(rc);
             break;
         }
         spare = old;
         done++;
         os_sleep_ns(SOAK_SPACING_NS);
     }
-    events_add(l->config.id, done == command->arg ? EVENT_SOAKED : EVENT_FAILED, l->seq,
-               "soak: %d of %d swaps completed", done, command->arg);
+    if (stop.pass) {
+        events_add(l->config.id, EVENT_SOAKED, l->seq, "soak: %d of %d swaps completed", done,
+                   command->arg);
+    } else {
+        events_add(l->config.id, EVENT_FAILED, l->seq, "soak stopped after %d of %d swaps: %s",
+                   done, command->arg, stop.why);
+    }
     discard(spare);
 }
 

@@ -5,8 +5,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/dispatch.h>
+/* iofunc.h first: it makes RESMGR_OCB_T an iofunc_ocb_t before resmgr.h defaults it to void. */
 #include <sys/iofunc.h>
+
+#include <sys/dispatch.h>
 #include <sys/netmgr.h>
 #include <sys/neutrino.h>
 #include <sys/resmgr.h>

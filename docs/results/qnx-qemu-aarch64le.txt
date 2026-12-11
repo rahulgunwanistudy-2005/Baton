@@ -1,0 +1,81 @@
+# Baton on QNX 8.0 in QEMU (emulated AArch64 CPU on an Apple M1)
+# demo: BATON_TIMEOUT_US=5000 demo.sh; checks: scripts/target-checks.sh /data/baton 1000
+
+QNX noname 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+
+$ baton deploy controller controller-v2-lqr
+controller-v2-lqr started in shadow
+controller-v2-lqr is live, controller-v1-pd stays warm
+controller-v2-lqr committed, controller-v1-pd retired
+(exit 0)
+
+$ baton deploy controller controller-v3-unstable
+controller-v3-unstable started in shadow
+controller-v3-unstable rejected in shadow at request #14131: ghost fell: angle -0.61 rad, cart 0.72 m
+(exit 1)
+
+$ baton deploy controller controller-v4-crash --force
+controller-v4-crash forced: shadow gate skipped
+controller-v4-crash is live, controller-v2-lqr stays warm
+controller-v4-crash rolled back to controller-v2-lqr at #15172: stopped answering
+(exit 1)
+
+$ baton deploy actuator actuator-v2 --allow-change 120
+actuator-v2 started in shadow
+actuator-v2 is live, actuator-v1 stays warm
+actuator-v2 committed, actuator-v1 retired
+(exit 0)
+
+$ baton soak controller controller-v1-pd 1000
+soak: 1000 swaps between controller-v2-lqr and controller-v1-pd
+soak: 1000 of 1000 swaps completed
+(exit 0)
+
+# Baton report
+
+Uptime: 55.8 s
+
+## Machine
+
+| Measure | Count |
+|---|---|
+| Times the pole was pushed | 13 |
+| Times the pole fell | 0 |
+| Deadlines | 27901 |
+| Deadlines missed | 12937 |
+| Requests that returned an error | 0 |
+
+## Lanes
+
+| Measure | Controller | Actuator driver |
+|---|---|---|
+| Active version | controller-v2-lqr | actuator-v2 |
+| Requests | 20266 | 20265 |
+| Requests dropped | 0 | 0 |
+| Requests that waited through a swap | 440 | 0 |
+| Swaps | 1002 | 1 |
+| Rejected in shadow | 1 | 0 |
+| Rolled back | 1 | 0 |
+| Restarted from checkpoint | 5 | 0 |
+| Longest swap (ns) | 6276000 | 164000 |
+
+## Recent events
+
+- 6.357 s: controller-v1-pd restarted from checkpoint #2549
+- 10.221 s: controller-v1-pd restarted from checkpoint #3739
+- 29.000 s: controller-v1-pd restarted from checkpoint #10339
+- 30.461 s: controller-v2-lqr started in shadow
+- 33.942 s: controller-v2-lqr is live, controller-v1-pd stays warm
+- 36.941 s: controller-v2-lqr committed, controller-v1-pd retired
+- 37.101 s: controller-v3-unstable started in shadow
+- 37.777 s: controller-v3-unstable rejected in shadow at request #14131: ghost fell: angle -0.61 rad, cart 0.72 m
+- 37.899 s: controller-v4-crash forced: shadow gate skipped
+- 37.901 s: controller-v4-crash is live, controller-v2-lqr stays warm
+- 40.485 s: controller-v4-crash rolled back to controller-v2-lqr at #15172: stopped answering
+- 40.656 s: actuator-v2 started in shadow
+- 41.848 s: controller-v2-lqr restarted from checkpoint #15510
+- 42.806 s: controller-v2-lqr restarted from checkpoint #15827
+- 45.108 s: actuator-v2 is live, actuator-v1 stays warm
+- 49.739 s: actuator-v2 committed, actuator-v1 retired
+- 49.903 s: soak: 1000 swaps between controller-v2-lqr and controller-v1-pd
+- 55.741 s: soak: 1000 of 1000 swaps completed

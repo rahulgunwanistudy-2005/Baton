@@ -20,6 +20,7 @@ cd "$image/vm"
         echo "[perms=0755] baton/${file#"$build"/}=$file"
     done
     echo "[perms=0755] baton/demo.sh=$root/scripts/demo.sh"
+    echo "[perms=0755] baton/target-checks.sh=$root/scripts/target-checks.sh"
     if [ -f "$ui" ]; then
         echo "baton/index.html=$ui"
     fi

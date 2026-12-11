@@ -34,6 +34,7 @@ struct os_ticker {
     int channel;
     int connection;
 };
+/* Releases wake the calling thread at the priority it has now. */
 int os_ticker_start(struct os_ticker *ticker, uint64_t period_ns);
 /*
  * Blocks until the next release and returns its nominal time. Releases that passed while

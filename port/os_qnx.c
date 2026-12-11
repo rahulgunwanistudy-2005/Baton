@@ -67,7 +67,14 @@ int os_ticker_start(struct os_ticker *ticker, uint64_t period_ns)
     }
     ticker->connection =
         ConnectAttach(ND_LOCAL_NODE, 0, ticker->channel, _NTO_SIDE_CHANNEL, 0);
-    SIGEV_PULSE_INIT(&event, ticker->connection, SIGEV_PULSE_PRIO_INHERIT, TICK_PULSE, 0);
+    /*
+     * Receiving a pulse sets the thread to the pulse's priority. PRIO_INHERIT does not mean
+     * "keep mine" for a timer: on QNX 8.0 it dropped the loop from 50 to 10. So name ours.
+     */
+    struct sched_param param;
+    int policy;
+    pthread_getschedparam(pthread_self(), &policy, &param);
+    SIGEV_PULSE_INIT(&event, ticker->connection, param.sched_priority, TICK_PULSE, 0);
     if (timer_create(CLOCK_MONOTONIC, &event, &timer) == -1) {
         return -errno;
     }

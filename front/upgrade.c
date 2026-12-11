@@ -69,6 +69,16 @@ static void mark_active_dead(struct lane *l)
 /* ---- Cutover -------------------------------------------------------------------------- */
 
 /*
+ * A request to the active version queues behind its clients' requests unless it has their
+ * priority. Below them, a loaded system makes a healthy version look dead.
+ */
+static void run_at_client_priority(const struct lane *l)
+{
+    os_set_priority(l->client_priority > UPGRADE_PRIORITY ? l->client_priority
+                                                          : UPGRADE_PRIORITY);
+}
+
+/*
  * Move state from the active version to `next` and route to it. Clients that arrive in
  * between stay reply-blocked and are answered by `next`. If any step fails, routing is
  * unchanged and they are answered by the old version.
@@ -78,8 +88,7 @@ static int cut_over(struct lane *l, struct proc *next, struct proc *standby)
     struct baton_state state;
 
     /* Run at the priority of the clients we are about to make wait. */
-    os_set_priority(l->client_priority > UPGRADE_PRIORITY ? l->client_priority
-                                                          : UPGRADE_PRIORITY);
+    run_at_client_priority(l);
     const uint64_t start = os_cycles_ns();
     lane_hold(l);
     int rc = proc_export(l->active->aux_conn, &state, l->config.call_timeout_ns);
@@ -431,7 +440,10 @@ static void heartbeat(struct lane *l)
 {
     struct baton_state state;
 
-    if (proc_export(l->active->aux_conn, &state, SHADOW_TIMEOUT_NS) == 0) {
+    run_at_client_priority(l);
+    const int rc = proc_export(l->active->aux_conn, &state, SHADOW_TIMEOUT_NS);
+    os_set_priority(UPGRADE_PRIORITY);
+    if (rc == 0) {
         checkpoint_store(l->checkpoint, &state);
     } else {
         mark_active_dead(l);

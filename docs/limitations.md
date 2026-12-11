@@ -2,11 +2,17 @@
 
 ## Not proven yet
 
-- **Nothing has run on QNX.** The QNX files pass a type check against headers we wrote from the
-  public documentation. They have not been compiled with the SDP.
-- **"No missed deadlines" is not shown.** A Mac misses some deadlines with no swap at all. The
-  count needs a real QNX target with a real CPU. QEMU without KVM does not count.
-- **The security policy has not been compiled.** `secpolgenerate` may find permissions to add.
+- **QNX has run only in an emulator.** Baton runs on QNX 8.0 in QEMU on a Mac, with the ARM CPU
+  emulated. Apple's hypervisor cannot run it: it offers a GICv3 interrupt controller without the
+  register interface QNX's `startup-qemu-virt` needs, and no GICv2.
+- **"No missed deadlines" is not shown.** The emulated CPU misses about half of them with no swap
+  at all, and a Mac misses some too. The count needs QNX on a real CPU.
+- **The emulator stalls.** Backends get 5 ms to answer there instead of 800 µs. Even so, a stall
+  sometimes makes a healthy version look dead: in four runs Baton restarted versions from their
+  checkpoint up to five times a run, and in two runs rolled back a good version. No request was dropped in
+  any run. The pole fell twice in one run made while the Mac was also running the test suite.
+- **The security policy compiles but has not been loaded.** `secpolgenerate` may find permissions
+  to add.
 - **The propose tool** has been tested only with a fake model reply.
 
 ## Limits of the design
@@ -23,6 +29,16 @@
   writes. A driver that needs interrupts or DMA does not fit yet.
 - The front itself cannot be upgraded this way.
 - At most 32 clients can wait on one lane.
+
+## Found by running on QNX
+
+- QNX merges timer expirations it cannot deliver, so the loop gets fewer pulses than periods. It
+  counted from its own schedule and fell behind. It now skips to the latest release and counts the
+  rest as missed.
+- A timer pulse with `SIGEV_PULSE_PRIO_INHERIT` set the loop thread back to priority 10. The pulse
+  now names the thread's own priority.
+- The health check ran below the clients it waited behind, so a busy CPU made a healthy version look
+  dead. It now runs at their priority, like the switch.
 
 ## Changes from the first plan
 

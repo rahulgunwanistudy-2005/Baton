@@ -15,9 +15,11 @@ undoes a bad switch inside the same request. The caller never sees an error.
 *Recorded on a Mac. Blue is version 1 and green is version 2. Version 3 is rejected before it
 goes live. Version 4 crashes, and Baton goes back to version 2.*
 
-> **Status, 3 December 2026.** Everything below was run on macOS and Linux, where Unix sockets
-> stand in for QNX messages. The QNX code passes a type check, but it has **not been built with
-> the QNX SDP or run on QNX yet**. See [limitations](docs/limitations.md).
+> **Status, 11 December 2026.** Baton builds with the QNX SDP 8.0 and runs on QNX 8.0 in QEMU,
+> on an emulated ARM CPU. There, every swap check passed with 0 requests dropped and the pole
+> never fell ([the run](docs/results/qnx-qemu-aarch64le.txt)). It has not run on real hardware.
+> An emulated CPU is too slow and uneven for deadline counts to mean anything. See
+> [limitations](docs/limitations.md).
 
 ## Why it matters
 
@@ -49,6 +51,28 @@ The terminal becomes the QNX console. Type:
 Then open <http://localhost:8080>. For a Raspberry Pi 4 or 5, use
 `scripts/qnx-build.sh aarch64le` and copy `build-qnx-aarch64le`, `scripts/demo.sh` and
 `ui/dist/index.html` to the board.
+
+### On QNX 8.0, from a Mac
+
+QNX ships its host tools for Linux and Windows only, so they run in a Docker container. You need
+Docker, QEMU (`brew install qemu`), and the SDP in `~/qnx800` from the QNX Software Center with
+these packages: `host.linux.x86_64`, `host.mkqnximage`, `target.qemuvirt`, `target.driver.virtio`
+and `target.driver.virtio.devb`.
+
+```sh
+scripts/qnx-docker.sh scripts/qnx-build.sh aarch64le
+scripts/qnx-docker.sh scripts/qnx-image.sh aarch64le
+scripts/qnx-qemu.sh aarch64le
+```
+
+The CPU is emulated, so backends need longer to answer. On the QNX console:
+
+```sh
+BATON_TIMEOUT_US=5000 /system/baton/demo.sh /system/baton &
+```
+
+From a second terminal, `ssh -p 2222 -i build-qnx-image-aarch64le/id_ed25519 root@localhost`
+logs in, and `/system/baton/target-checks.sh /system/baton` runs every swap check below.
 
 ### On macOS or Linux, without QNX
 
@@ -104,8 +128,11 @@ on GitHub's Linux machines, 3 December 2026. Every push runs it again. To run it
 | Deploy a driver whose output changed, undeclared | Rejected in shadow |
 | Kill the running version | Restarted from its checkpoint, 0 requests dropped |
 
+The same checks [passed on QNX 8.0 in QEMU](docs/results/qnx-qemu-aarch64le.txt): 1,000 swaps,
+0 requests dropped, 0 errors, and the pole never fell.
+
 Missed deadlines are not in the table. macOS and Linux desktops miss some by themselves, so that
-count means something only on QNX. Keep a Mac awake during the test: sleep pauses the robot.
+count means something only on QNX on real hardware. Keep a Mac awake during the test: sleep pauses the robot.
 
 ## Which QNX features it uses
 

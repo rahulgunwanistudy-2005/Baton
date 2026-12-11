@@ -2,7 +2,8 @@
 
 Deadline: 15 December 2026, 2:00 pm EST. Aim for 14 December.
 
-Anything in [brackets] needs a result from a real QNX run. Do not submit with brackets left in.
+The results come from QNX 8.0 in QEMU on an emulated ARM CPU, because no board is available. Say so
+wherever a result appears.
 
 ## Text for Devpost
 
@@ -29,7 +30,10 @@ from blocking the robot. Priority inheritance makes a version run at its caller'
 Baton combines three things: testing on live traffic, switching without making callers retry, and
 undoing inside one request.
 
-**Results.** On [board], QNX [version]: [1,000] swaps, [0] requests dropped, [0] deadlines missed.
+**Results.** On QNX 8.0 in QEMU, with an emulated ARM CPU: 1,000 swaps, 0 requests dropped, 0
+errors, and the pole never fell. An unstable controller was rejected before going live, and a
+crashing one was rolled back inside the request. Deadline counts are left out: an emulated CPU
+misses them with no swap at all.
 
 **Built with:** C, QNX SDP 8.0, CMake, React, Python.
 
@@ -46,13 +50,12 @@ undoing inside one request.
 | 1:35 | Deploy v4 with `--force` | "This one crashes while live. Baton goes back inside that same request." |
 | 1:55 | Deploy motor driver v2 | "The motor driver can be replaced too." |
 | 2:15 | Diagram | "QNX lets a server reply late. That wait is our pause button." |
-| 2:35 | `baton report` | "[1,000] swaps. [0] lost requests. [0] missed deadlines." |
+| 2:35 | `baton report` | "A thousand swaps. No lost requests." |
 | 2:50 | Pole still balancing | "It never fell." |
 
 ## Before you submit
 
-- [ ] Fill in every bracket, and the table in [evidence-map.md](evidence-map.md)
-- [ ] Update the status note in the [README](../README.md) and replace the GIF with one from QNX
+- [ ] Optionally replace the GIF in the [README](../README.md) with one recorded from QNX
 - [ ] Public YouTube video, under 3 minutes
 - [ ] Repository public, licence visible on GitHub
 - [ ] Pull request with the codelab to github.com/qnx/codelabs

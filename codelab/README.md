@@ -5,7 +5,7 @@ to every call.
 
 **Time:** 20 minutes. **You need:** QNX SDP 8.0 and a QNX 8.0 target you can log in to as root.
 
-> Status: this code passes a type check, but it has not been run on QNX yet.
+> Tested on QNX 8.0 for AArch64, in QEMU, on 12 December 2026. Every step gave the output shown.
 
 ## The idea
 
@@ -69,6 +69,8 @@ This tells QNX: "I will reply later." Without it, QNX would reply as soon as we 
 ./client upgrade "./worker 10"
 wait
 ```
+
+`client upgrade` returns as soon as the switch starts. The front does the rest in its own thread.
 
 You should see `errors 0` and `steps backwards 0`. The last count is well above 5,000, because
 the second half was counted in tens.

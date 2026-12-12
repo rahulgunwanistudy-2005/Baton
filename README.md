@@ -12,8 +12,8 @@ undoes a bad switch inside the same request. The caller never sees an error.
 
 ![Baton swapping controllers while the pole stays up](docs/media/demo.gif)
 
-*Recorded on a Mac. Blue is version 1 and green is version 2. Version 3 is rejected before it
-goes live. Version 4 crashes, and Baton goes back to version 2.*
+*Recorded on QNX 8.0 in QEMU, shown at twice real speed. Blue is version 1 and green is version 2.
+Version 3 is rejected before it goes live. Version 4 crashes, and Baton goes back to version 2.*
 
 > **Status, 11 December 2026.** Baton builds with the QNX SDP 8.0 and runs on QNX 8.0 in QEMU,
 > on an emulated ARM CPU. There, every swap check passed with 0 requests dropped and the pole

@@ -3,6 +3,8 @@ import { Rig } from "./Rig";
 import { EventType, useTelemetry, type LaneEvent, type Sample } from "./telemetry";
 
 const HEADLINE_SECONDS = 8;
+// ?deadlines=off hides the deadline count, for emulators, where it means nothing.
+const SHOW_DEADLINES = new URLSearchParams(window.location.search).get("deadlines") !== "off";
 
 const count = (n: number) => n.toLocaleString("en-US");
 
@@ -20,7 +22,7 @@ function Tallies({ sample }: { sample: Sample }) {
   const dropped = lanes[0].dropped + lanes[1].dropped;
   return (
     <div className="tallies">
-      {loop && (
+      {loop && SHOW_DEADLINES && (
         <Tally value={`${count(loop.ticks - loop.missed)} of ${count(loop.ticks)}`} label="deadlines met" bad={loop.missed > 0} />
       )}
       <Tally value={count(lanes[0].swaps + lanes[1].swaps)} label="live swaps" />

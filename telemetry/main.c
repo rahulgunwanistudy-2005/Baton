@@ -15,6 +15,7 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -188,6 +189,14 @@ static void serve_ui(const struct telemetry *t, int fd)
     }
 }
 
+/* True if the request is a GET for path, with or without a query string. */
+static bool asks_for(const char *request, const char *path)
+{
+    const size_t n = strlen(path);
+    return strncmp(request, "GET ", 4) == 0 && strncmp(request + 4, path, n) == 0 &&
+           (request[4 + n] == ' ' || request[4 + n] == '?');
+}
+
 static void accept_viewer(struct telemetry *t, int listener)
 {
     const struct timeval patience = {.tv_sec = 1};
@@ -202,13 +211,13 @@ static void accept_viewer(struct telemetry *t, int listener)
     const ssize_t n = recv(fd, request, sizeof(request) - 1, 0);
     request[n > 0 ? n : 0] = '\0';
 
-    if (strncmp(request, "GET /events ", 12) == 0 && t->viewer_count < MAX_VIEWERS) {
+    if (asks_for(request, "/events") && t->viewer_count < MAX_VIEWERS) {
         if (send_all(fd, SSE_HEADER, sizeof(SSE_HEADER) - 1)) {
             fcntl(fd, F_SETFL, O_NONBLOCK);
             t->viewers[t->viewer_count++] = fd;
             return;
         }
-    } else if (strncmp(request, "GET / ", 6) == 0) {
+    } else if (asks_for(request, "/")) {
         serve_ui(t, fd);
     } else {
         send_all(fd, NOT_FOUND, sizeof(NOT_FOUND) - 1);

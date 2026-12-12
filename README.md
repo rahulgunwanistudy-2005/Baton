@@ -71,7 +71,8 @@ The CPU is emulated, so backends need longer to answer. On the QNX console:
 BATON_TIMEOUT_US=5000 /system/baton/demo.sh /system/baton &
 ```
 
-From a second terminal, `ssh -p 2222 -i build-qnx-image-aarch64le/id_ed25519 root@localhost`
+Open <http://localhost:8080/?deadlines=off>. The option hides the deadline count, which means
+nothing on an emulated CPU. From a second terminal, `ssh -p 2222 -i build-qnx-image-aarch64le/id_ed25519 root@localhost`
 logs in, and `/system/baton/target-checks.sh /system/baton` runs every swap check below.
 
 ### On macOS or Linux, without QNX

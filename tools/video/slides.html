@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baton slides</title>
+<style>
+  @font-face { font-family: Barlow; font-weight: 500; src: url(../../ui/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal.woff2); }
+  @font-face { font-family: Barlow; font-weight: 600; src: url(../../ui/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2); }
+  @font-face { font-family: Barlow; font-weight: 700; src: url(../../ui/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2); }
+
+  /* The page's own palette. Colour means version, as on the live page. */
+  :root {
+    --ground: #dfe6e8; --well: #cfd9dc; --ink: #12252e; --muted: #4c626c; --metal: #8499a2;
+    --v1: #1f5fbf; --v2: #0b8f6a; --v3: #b3402e;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 500 40px/1.3 Barlow, sans-serif; font-variant-numeric: tabular-nums; }
+  section { display: none; width: 1920px; height: 1080px; padding: 120px 150px; position: relative; overflow: hidden; }
+  section:target { display: flex; flex-direction: column; }
+  .context { position: absolute; top: 56px; left: 150px; font-size: 30px; color: var(--muted); }
+  .note { font-size: 28px; color: var(--muted); max-width: 1400px; }
+  h1 { font-weight: 700; line-height: 0.9; letter-spacing: -0.01em; }
+  h2 { font-weight: 600; font-size: 72px; line-height: 1.05; max-width: 1500px; }
+  .v1 { color: var(--v1); } .v2 { color: var(--v2); } .v3 { color: var(--v3); }
+
+  /* Title and end: the name, and the rig drawn as the page draws it. */
+  #title, #end { justify-content: center; }
+  #title h1, #end h1 { font-size: 260px; }
+  #title .pitch { font-size: 58px; font-weight: 600; max-width: 1000px; margin-top: 40px; line-height: 1.15; }
+  #title ul { list-style: none; padding: 0; margin-top: 56px; font-size: 40px; color: var(--muted); }
+  #title li { padding: 10px 0 10px 28px; border-left: 4px solid var(--metal); margin-bottom: 14px; }
+  .rig { position: absolute; right: 120px; bottom: 170px; width: 700px; }
+  #end .pitch { font-size: 72px; font-weight: 600; margin-top: 40px; }
+  #end .url { margin-top: 90px; font-size: 40px; color: var(--muted); }
+
+  /* The Devpost thumbnail, 3:2. */
+  #thumb { width: 1200px; height: 800px; padding: 90px 100px; justify-content: center; }
+  #thumb h1 { font-size: 200px; }
+  #thumb .pitch { font-size: 52px; font-weight: 600; max-width: 640px; margin-top: 30px; line-height: 1.1; }
+  #thumb .rig { right: 60px; bottom: 120px; width: 470px; }
+
+  /* The cost of a stop. */
+  #cost { justify-content: center; }
+  #cost h1 { font-size: 330px; }
+  #cost .label { font-size: 56px; font-weight: 600; margin-top: 10px; }
+  #cost .source { margin-top: 18px; }
+  #cost h2 { margin-top: 110px; color: var(--muted); font-weight: 500; font-size: 60px; }
+
+  /* How the switch works. */
+  #how h2 { margin-top: 20px; font-size: 64px; }
+  .flow { display: flex; align-items: center; margin-top: 56px; }
+  .box { border: 4px solid var(--ink); border-radius: 14px; padding: 26px 34px; font-size: 40px; font-weight: 600; background: var(--ground); }
+  .box small { display: block; font-size: 28px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+  .arrow { width: 120px; height: 4px; background: var(--ink); position: relative; }
+  .arrow::after { content: ""; position: absolute; right: -2px; top: -11px; border: 13px solid transparent; border-left: 20px solid var(--ink); border-right: 0; }
+  .versions { display: flex; flex-direction: column; gap: 26px; }
+  .box.v1 { border-color: var(--v1); color: var(--v1); }
+  .box.v2 { border-color: var(--v2); color: var(--v2); border-style: dashed; }
+  ol.steps { list-style: none; padding: 0; margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 50px; }
+  ol.steps li { border-top: 4px solid var(--ink); padding-top: 18px; font-size: 31px; line-height: 1.25; }
+  ol.steps b { display: block; font-size: 40px; font-weight: 700; margin-bottom: 8px; }
+  ol.steps .n { color: var(--muted); font-weight: 600; margin-right: 12px; }
+  #how .note { margin-top: 44px; }
+
+  /* Measured. */
+  #measured .figures { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: 60px; margin-top: 140px; }
+  #measured .figure strong { display: block; font-size: 260px; font-weight: 700; line-height: 0.95; }
+  #measured .figure span { font-size: 48px; font-weight: 600; }
+  #measured .note { margin-top: auto; }
+
+  /* Found by running on QNX. */
+  .found { list-style: none; padding: 0; margin-top: 90px; display: grid; gap: 54px; max-width: 1560px; }
+  .found li { display: grid; grid-template-columns: 560px 1fr; gap: 50px; border-top: 4px solid var(--metal); padding-top: 24px; }
+  .found b { font-size: 46px; font-weight: 700; line-height: 1.1; }
+  .found span { font-size: 36px; color: var(--muted); }
+
+  /* Built with. */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 50px; margin-top: 80px; }
+  .grid div { border-top: 4px solid var(--ink); padding-top: 20px; }
+  .grid b { display: block; font-size: 44px; font-weight: 700; }
+  .grid span { font-size: 32px; color: var(--muted); line-height: 1.25; display: block; margin-top: 6px; }
+  #built .note { margin-top: auto; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- The rig as the live page draws it: rail, cart, pole. -->
+    <g id="rig">
+      <line x1="20" y1="300" x2="680" y2="300" stroke="#8499a2" stroke-width="10" stroke-linecap="round"/>
+      <rect x="40" y="276" width="10" height="48" rx="3" fill="#4c626c"/>
+      <rect x="650" y="276" width="10" height="48" rx="3" fill="#4c626c"/>
+      <line x1="350" y1="252" x2="420" y2="40" stroke="#0b8f6a" stroke-width="12" stroke-linecap="round" stroke-dasharray="18 14" opacity="0.9"/>
+      <circle cx="420" cy="40" r="22" fill="none" stroke="#0b8f6a" stroke-width="5"/>
+      <rect x="282" y="226" width="136" height="54" rx="9" fill="none" stroke="#0b8f6a" stroke-width="4" stroke-dasharray="11 10"/>
+      <line x1="350" y1="252" x2="362" y2="34" stroke="#1f5fbf" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="362" cy="34" r="26" fill="#1f5fbf"/>
+      <rect x="290" y="232" width="120" height="44" rx="8" fill="#1f5fbf"/>
+      <circle cx="350" cy="254" r="8" fill="#dfe6e8"/>
+      <circle cx="318" cy="284" r="13" fill="#12252e"/>
+      <circle cx="382" cy="284" r="13" fill="#12252e"/>
+    </g>
+  </defs>
+</svg>
+
+<section id="title">
+  <h1>Baton</h1>
+  <p class="pitch">Replaces a running robot's controller or motor driver on QNX 8.0, without stopping the robot.</p>
+  <ul>
+    <li>Tests the new version on live traffic first</li>
+    <li>Switches inside one control period</li>
+    <li>Goes back by itself if the new version fails</li>
+  </ul>
+  <svg class="rig" viewBox="0 0 700 340"><use href="#rig"/></svg>
+</section>
+
+<section id="thumb">
+  <h1>Baton</h1>
+  <p class="pitch">Update a robot's code while it keeps running.</p>
+  <svg class="rig" viewBox="0 0 700 340"><use href="#rig"/></svg>
+</section>
+
+<section id="cost">
+  <h1>$2.3M</h1>
+  <p class="label">what one hour of a stopped line costs an automaker</p>
+  <p class="note source">Siemens, The True Cost of Downtime 2024</p>
+  <h2>So robot code changes only when the line stops, and a bad version shows itself only once it is in charge.</h2>
+</section>
+
+<section id="how">
+  <p class="context">How it works on QNX</p>
+  <h2>During a switch, Baton simply replies late. QNX keeps the caller waiting, so nothing is lost.</h2>
+  <div class="flow">
+    <div class="box">Control loop<small>the robot's client</small></div>
+    <div class="arrow"></div>
+    <div class="box">baton-front<small>owns /dev/baton/controller</small></div>
+    <div class="arrow"></div>
+    <div class="versions">
+      <div class="box v1">controller v1<small>in charge</small></div>
+      <div class="box v2">controller v2<small>in the shadow</small></div>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b><span class="n">1</span>Hold</b>New requests wait. The front keeps their receive IDs and returns _RESMGR_NOREPLY.</li>
+    <li><b><span class="n">2</span>Move the state</b>Export from v1, import into v2. The robot's memory moves across in one message.</li>
+    <li><b><span class="n">3</span>Release</b>Everyone who waited is answered by v2. v1 stays on probation beside it.</li>
+  </ol>
+  <p class="note">Each version is an ordinary program. Kernel timeouts stop a hung version from blocking the robot. Priority inheritance runs each version at its caller's priority.</p>
+</section>
+
+<section id="measured">
+  <p class="context">Measured on QNX 8.0 in QEMU, on an emulated ARM CPU</p>
+  <div class="figures">
+    <div class="figure"><strong>1,000</strong><span>live swaps in a row</span></div>
+    <div class="figure"><strong>0</strong><span>requests dropped</span></div>
+    <div class="figure"><strong>0</strong><span>falls</span></div>
+  </div>
+  <p class="note">Three clean runs, from scripts/target-checks.sh. The unstable version was rejected every time and the crashing one rolled back. Not yet run on real hardware. Deadline counts are left out: an emulated CPU misses them with no swap at all.</p>
+</section>
+
+<section id="found">
+  <p class="context">Found by running on QNX, and fixed</p>
+  <h2>Three bugs the desktop build could not show.</h2>
+  <ul class="found">
+    <li><b>Merged timer pulses</b><span>QNX merges expirations it cannot deliver. The loop now skips to the latest release and counts the rest as missed.</span></li>
+    <li><b>A loop that lost its priority</b><span>A pulse with SIGEV_PULSE_PRIO_INHERIT dropped the loop from 50 to 10. The pulse now names the thread's own priority.</span></li>
+    <li><b>A health check that ran too low</b><span>It queued behind the clients it was checking, so a busy CPU made healthy versions look dead. It now runs at their priority.</span></li>
+  </ul>
+</section>
+
+<section id="built">
+  <p class="context">Built with</p>
+  <h2>C for QNX SDP 8.0, using what QNX gives a server.</h2>
+  <div class="grid">
+    <div><b>Resource manager</b><span>The front owns the paths the robot calls</span></div>
+    <div><b>_RESMGR_NOREPLY</b><span>The late reply that holds callers during a switch</span></div>
+    <div><b>TimerTimeout</b><span>A hung version cannot block the robot</span></div>
+    <div><b>Priority inheritance</b><span>Each version runs at its caller's priority</span></div>
+    <div><b>Pulse timer</b><span>Releases the control loop 500 times a second</span></div>
+    <div><b>secpolcompile</b><span>A policy that keeps versions away from the motor. It compiles; not yet loaded</span></div>
+  </div>
+  <p class="note">Plus a React page fed by server-sent events, unit and system tests with sanitizers in CI, and a codelab that teaches the late reply in one small program.</p>
+</section>
+
+<section id="end">
+  <h1>Baton</h1>
+  <p class="pitch">A handover the robot never feels.</p>
+  <p class="url">github.com/rahulgunwanistudy-2005/Baton</p>
+  <svg class="rig" viewBox="0 0 700 340"><use href="#rig"/></svg>
+</section>
+
+</body>
+</html>

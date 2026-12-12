@@ -1,61 +1,208 @@
-# Contest entry: draft
+# Contest entry
 
 Deadline: 15 December 2026, 2:00 pm EST. Aim for 14 December.
 
-The results come from QNX 8.0 in QEMU on an emulated ARM CPU, because no board is available. Say so
-wherever a result appears.
+Everything below is ready to paste into Devpost, in the order the form asks for it. The results
+come from QNX 8.0 in QEMU on an emulated ARM CPU, because no board was available. The text says
+so wherever a result appears.
 
-## Text for Devpost
+## Name
 
-**Name:** Baton
+Baton: update a robot's code while it keeps running
 
-**Tagline:** The pendulum never fell while we replaced its brain and its motor driver.
+## Elevator pitch
 
-**Category:** Robotics & Medical
+Baton replaces a running robot's controller or motor driver on QNX 8.0. It tests the new version
+on live traffic, switches inside one control period, and goes back by itself if it fails.
 
-**What it does.** Baton replaces a running robot's controller or motor driver on QNX 8.0 without
-stopping the robot. It tests the new version on live traffic first. It switches inside one control
-period. If the new version misbehaves, Baton goes back by itself, and the caller never sees an
-error.
+## Category
 
-**Why it matters.** A line stop costs an automaker $2.3M an hour, and failed vehicle updates strand
-owners. Baton makes an update a non-event: verified before it acts, switched within one control
-period, and undone automatically.
+Robotics & Medical
 
-**How it uses QNX.** Drivers are ordinary programs, so two versions can run side by side. A server
-can reply late, so callers wait safely during a switch. The kernel's timeouts stop a hung version
-from blocking the robot. Priority inheritance makes a version run at its caller's priority.
+## Video
 
-**What is new.** Simplex (1998), Proteos (2013) and QNX's own in-service upgrade guide came first.
-Baton combines three things: testing on live traffic, switching without making callers retry, and
-undoing inside one request.
+Upload `build-video/baton-demo.mp4` to YouTube as a public video, with `build-video/captions.srt`
+as its English captions, and paste the link. To make it again, see
+[tools/video](../tools/video/README.md).
 
-**Results.** On QNX 8.0 in QEMU, with an emulated ARM CPU: 1,000 swaps, 0 requests dropped, 0
-errors, and the pole never fell. An unstable controller was rejected before going live, and a
-crashing one was rolled back inside the request. Deadline counts are left out: an emulated CPU
-misses them with no swap at all.
+## About the project
 
-**Built with:** C, QNX SDP 8.0, CMake, React, Python.
+Paste everything between the two lines.
 
-## Video plan (under 3 minutes, no music you do not own)
+---
 
-| Time | On screen | Say |
+**Baton replaces a running robot's controller or motor driver on QNX 8.0, without stopping the
+robot.** It tests the new version on live traffic first, switches inside one control period, and
+goes back by itself if the new version fails. The robot never sees an error.
+
+The robots that must never stop are the ones whose code changes least. Baton makes a new
+controller something you can ship while the robot works.
+
+![Baton on QNX 8.0, just after the switch](https://raw.githubusercontent.com/rahulgunwanistudy-2005/Baton/main/docs/media/gallery/04-live.jpg)
+_Live from QNX 8.0 in QEMU: controller v2 (green) has just taken over from v1 (blue). Colour
+means version everywhere on the page. On the right, the operator's terminal._
+
+### Why it matters
+
+- **A line stop costs an automaker $2.3 million an hour** (Siemens, *The True Cost of Downtime
+  2024*).
+- **So robot code changes only in a shutdown.** A new controller waits for a maintenance window,
+  and a bad one shows itself only once it is in charge of the motor.
+- **A restart is not free either.** QNX's own in-service upgrade guide stops the old driver,
+  starts the new one and lets callers retry. A control loop at 500 Hz has 2 ms per request, so a
+  caller that must retry has likely missed its deadline.
+
+### What it does
+
+- **Shadow first.** The new version starts beside the old one and gets a copy of every live
+  request. Its answers are checked, never used. It must pass 1,500 checks in a row. A controller
+  must stay inside a safety envelope, and a second copy of it must balance a simulated pole, the
+  "ghost". A driver must match the old one exactly, or within a change the operator declares.
+- **A switch inside one control period.** The front holds new requests, moves the old version's
+  state into the new one in one message, and answers everyone who waited from the new version.
+- **Undone inside the same request.** After the switch the old version stays warm on probation.
+  If the new one crashes, hangs or gives an unsafe answer, the old one answers that same request.
+- **Motor drivers too.** A driver is replaced the same way, with its state moved across.
+- **Restarts from a checkpoint.** If a version dies later, Baton restarts it from a checkpoint at
+  most 100 ms old, and the requests that were waiting are answered.
+- **A live page.** The pole, both lanes and every event, from a read-only web server on the
+  target.
+
+![An unstable controller, rejected in the shadow](https://raw.githubusercontent.com/rahulgunwanistudy-2005/Baton/main/docs/media/gallery/05-rejected.jpg)
+_Controller v3 would tip the pole over. In the shadow its ghost pole fell, so Baton turned it
+away. It never touched the motor._
+
+### The late reply is the pause button
+
+On QNX, a client that sends a message waits until the server replies, and the server does not
+have to reply at once. Baton's front owns `/dev/baton/controller`. During a switch it keeps each
+caller's receive ID and returns `_RESMGR_NOREPLY`. The control loop simply waits, for less than a
+control period, while the state moves across. Then the front replies from the new version.
+Nothing is retried and nothing is lost.
+
+![How the switch works](https://raw.githubusercontent.com/rahulgunwanistudy-2005/Baton/main/docs/media/gallery/08-how.jpg)
+_Hold, move the state, release. Kernel timeouts stop a hung version from blocking the robot.
+Priority inheritance runs each version at its caller's priority._
+
+### How it works
+
+- **Each version is an ordinary program.** Controllers and drivers run as backend processes that
+  own no path and no device. Two versions can run side by side.
+- **One front per robot.** `baton-front` owns the service paths, runs the versions and decides
+  who answers. Each lane has a thread at the clients' priority, 50, that answers requests, and an
+  upgrade thread that alone starts and stops versions.
+- **All of a lane's state fits in 256 bytes** and moves at once, so a switch is one export and
+  one import.
+- **The checks are plain code.** The safety envelope, the ghost pole and the driver comparison
+  are deterministic C, tested on their own.
+- **A thin port layer.** `port/` hides the operating system. On QNX it uses native messages; on a
+  desktop it imitates them with Unix sockets, so every test also runs on macOS and Linux.
+
+### Built for QNX
+
+| QNX feature | What Baton uses it for |
+|---|---|
+| Resource manager paths | The front owns the paths the control loop calls |
+| `_RESMGR_NOREPLY` | Callers wait safely during a switch |
+| `TimerTimeout` | A hung version cannot block the robot |
+| Priority inheritance | A backend runs at its caller's priority, 50, seen in `pidin` |
+| Pulse timer | Releases the control loop 500 times a second |
+| `ClockCycles` | Baton times each switch |
+| `secpolcompile` | A policy that keeps backends away from the motor. It compiles; it has not been loaded yet |
+
+On Linux most drivers live inside the kernel, and sockets and pipes do not lend the caller's
+priority to the server. On QNX a driver is a program, and one kernel call sends the request,
+waits for the reply and lends the priority. Baton is built on that.
+
+### Found by running on QNX
+
+The desktop build passed every test. QNX found three bugs it could not show:
+
+- **Merged timer pulses.** QNX merges timer expirations it cannot deliver, so the loop fell
+  behind its own schedule and counted almost every deadline as missed. It now skips to the
+  latest release and counts the skipped ones as missed. A new unit test covers it.
+- **A loop that lost its priority.** A pulse with `SIGEV_PULSE_PRIO_INHERIT` dropped the control
+  loop from priority 50 to 10. The pulse now names the thread's own priority.
+- **A health check that ran too low.** It queued behind the clients it was checking, so a busy
+  CPU made healthy versions look dead. It now runs at their priority.
+
+Getting there took some digging too. Apple's hypervisor offers a GICv3 interrupt controller
+without the register interface QNX's `startup-qemu-virt` needs, so on an M1 Mac QNX runs only
+with the ARM CPU emulated.
+
+### Results
+
+![Measured on QNX](https://raw.githubusercontent.com/rahulgunwanistudy-2005/Baton/main/docs/media/gallery/09-measured.jpg)
+_Every figure comes from a script or test in the repository._
+
+| | | Source |
 |---|---|---|
-| 0:00 | Pole balancing | "This robot must never stop. So how do you update it?" |
-| 0:15 | The $2.3M figure and its source | "A line stop costs an automaker $2.3 million an hour." |
-| 0:30 | `uname -a` on the QNX console | "This is QNX 8.0." |
-| 0:40 | Deploy controller v2 | "Version 2 watches first. Its answers are checked, not used." |
-| 1:00 | The colour changes, the pole stays up | "Now it is in charge. No request was lost." |
-| 1:15 | Deploy v3 | "This one is bad. It never goes live." |
-| 1:35 | Deploy v4 with `--force` | "This one crashes while live. Baton goes back inside that same request." |
-| 1:55 | Deploy motor driver v2 | "The motor driver can be replaced too." |
-| 2:15 | Diagram | "QNX lets a server reply late. That wait is our pause button." |
-| 2:35 | `baton report` | "A thousand swaps. No lost requests." |
-| 2:50 | Pole still balancing | "It never fell." |
+| **requests dropped across 1,000 live swaps, on QNX 8.0** | **0** | [the QNX run](https://github.com/rahulgunwanistudy-2005/Baton/blob/main/docs/results/qnx-qemu-aarch64le.txt), `scripts/target-checks.sh` |
+| pole falls on QNX | 0, in each of three clean runs | the same |
+| unstable controller on QNX | rejected in the shadow, every run | the same |
+| crashing controller, forced live, on QNX | rolled back inside the request, every run | the same |
+| on Linux, every push | 1,000 swaps, 50 crash rollbacks, a hang and a killed version: 0 requests dropped, no falls | `tests/test_system.py`, GitHub Actions |
+| tests | unit tests in C, system tests in Python, and builds with AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer | `ctest`, GitHub Actions |
+| codelab | every step's output matched on QNX 8.0 | `codelab/README.md` |
+
+These results come from an emulator, not a board. An emulated CPU misses about half its deadlines
+with no swap at all, so deadline counts are left out. Its stalls also made Baton restart versions
+from their checkpoint a few times a run, and once roll back a good driver; no request was
+dropped. [Limitations](https://github.com/rahulgunwanistudy-2005/Baton/blob/main/docs/limitations.md)
+lists everything not yet proven.
+
+### Try it
+
+On a Mac, with Docker, QEMU and the QNX SDP 8.0:
+
+```
+scripts/qnx-docker.sh scripts/qnx-build.sh aarch64le
+scripts/qnx-docker.sh scripts/qnx-image.sh aarch64le
+scripts/qnx-qemu.sh aarch64le
+```
+
+On the QNX console, `BATON_TIMEOUT_US=5000 /system/baton/demo.sh /system/baton &`, then open
+`http://localhost:8080/?deadlines=off` and run `/system/baton/target-checks.sh /system/baton`.
+On Linux with KVM, build the x86_64 image instead; the README has both. Without QNX:
+`cmake -B build && cmake --build build && scripts/demo.sh build`.
+
+The [codelab](https://github.com/rahulgunwanistudy-2005/Baton/blob/main/codelab/README.md) teaches
+the late-reply upgrade in one small program, in 20 minutes.
+
+---
+
+## Built with
+
+c, qnx, qnx-neutrino, qnx-sdp-8.0, qemu, cmake, react, typescript, vite, server-sent-events,
+python, docker, github-actions
+
+## Try it out links
+
+- https://github.com/rahulgunwanistudy-2005/Baton
+- https://github.com/rahulgunwanistudy-2005/Baton/tree/main/codelab
+
+## Image gallery
+
+Upload these from `docs/media/gallery`, in order, with their captions. Use `thumbnail.jpg` as the
+project thumbnail.
+
+| File | Caption |
+|---|---|
+| 01-title.jpg | Baton replaces a running robot's controller or motor driver on QNX 8.0, without stopping the robot. |
+| 02-cost.jpg | The problem: a stopped line costs an automaker $2.3M an hour, so robot code changes only in a shutdown. |
+| 03-shadow.jpg | Shadow: controller v2 (green, dashed) gets a copy of every live request. Its answers are checked, never used. |
+| 04-live.jpg | After 1,500 good answers in a row, v2 is in charge and v1 stays warm. No request was dropped. |
+| 05-rejected.jpg | An unstable controller is rejected in the shadow: its ghost pole fell. It never touched the motor. |
+| 06-rolled-back.jpg | Forced live, a crashing controller is rolled back inside the same request. The robot saw no error. |
+| 07-driver.jpg | The motor driver is replaced the same way, with its state moved across. |
+| 08-how.jpg | During a switch the front replies late, moves the state, then answers from the new version. |
+| 09-measured.jpg | On QNX 8.0 in QEMU: 1,000 live swaps, 0 requests dropped, 0 falls. Not yet run on real hardware. |
+| 10-found.jpg | Running on QNX found three bugs the desktop build could not show. All three are fixed. |
+| 11-built.jpg | Built on what QNX gives a server: resource manager paths, late replies, kernel timeouts, priority inheritance. |
 
 ## Before you submit
 
-- [ ] Optionally replace the GIF in the [README](../README.md) with one recorded from QNX
-- [ ] Public YouTube video, under 3 minutes
-- [ ] Repository public, licence visible on GitHub
-- [ ] Pull request with the codelab to github.com/qnx/codelabs
+- [ ] Watch `build-video/baton-demo.mp4` once, then upload it to YouTube as a public video, with
+      `build-video/captions.srt` as captions
+- [ ] Fill in Devpost from this page, with the YouTube link
+- [ ] Open the pull request with the codelab to github.com/qnx/codelabs

@@ -1,0 +1,67 @@
+[
+  {
+    "id": "title",
+    "slide": "title",
+    "say": "This is Baton. It replaces a running robot's controller or motor driver on QNX, without stopping the robot. It tests the new version on live traffic, switches inside one control period, and goes back by itself if the new version fails."
+  },
+  {
+    "id": "cost",
+    "slide": "cost",
+    "say": "A line stop costs an automaker 2.3 million dollars an hour. So the code that runs a robot is changed only when the line is stopped, and a bad version shows itself only once it is in charge."
+  },
+  {
+    "id": "robot",
+    "clip": [0.8, 14.0],
+    "say": "This is our robot: a pole balanced on a cart. A controller, running as its own program on QNX 8.0, here in an emulator, keeps it upright 500 times a second."
+  },
+  {
+    "id": "shadow",
+    "clip": [14.0, 22.2],
+    "say": "Here is a better controller. Baton starts it in the shadow. It gets every real request, but its answers are only checked."
+  },
+  {
+    "id": "cutover",
+    "clip": [22.2, 33.6],
+    "say": "After 1,500 good answers in a row, Baton switches between two requests. Green is now in charge. No request was lost, and the pole never noticed."
+  },
+  {
+    "id": "unstable",
+    "clip": [33.6, 44.0],
+    "say": "This version would tip the pole over. In the shadow, a copy of it balances a simulated pole, and that pole falls. So it never touches the motor."
+  },
+  {
+    "id": "crash",
+    "clip": [44.0, 57.4],
+    "say": "This one crashes after it goes live, and here we even skip the shadow check. The old version is still running beside it, so Baton answers that same request from the old version. The robot never sees an error."
+  },
+  {
+    "id": "driver",
+    "clip": [57.4, 66.2],
+    "say": "The motor driver is replaced the same way: tested in the shadow, then switched, with its memory moved across."
+  },
+  {
+    "id": "how",
+    "slide": "how",
+    "say": "How does this work on QNX? Each version is an ordinary program, so two can run side by side. The robot calls a path that Baton's front owns. During a switch, the front simply replies late. QNX keeps the caller waiting, so nothing is lost while the state moves across. Kernel timeouts stop a hung version from blocking the robot, and priority inheritance runs each version at its caller's priority."
+  },
+  {
+    "id": "measured",
+    "slide": "measured",
+    "say": "On QNX 8.0, in an emulator, we swapped controllers a thousand times. Not one request was dropped, and the pole never fell. It has not run on real hardware yet."
+  },
+  {
+    "id": "found",
+    "slide": "found",
+    "say": "Running on QNX also found three real bugs: merged timer pulses, a loop that lost its priority, and a health check that ran too low. All three are fixed."
+  },
+  {
+    "id": "built",
+    "slide": "built",
+    "say": "Baton is written in C for QNX SDP 8.0, with a live web view, and a 20-minute codelab that teaches the late-reply trick in one small program."
+  },
+  {
+    "id": "end",
+    "slide": "end",
+    "say": "Baton. A handover the robot never feels."
+  }
+]

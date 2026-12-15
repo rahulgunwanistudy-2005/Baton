@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baton stage</title>
+<style>
+  @font-face { font-family: Barlow; font-weight: 500; src: url(../../ui/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal.woff2); }
+  @font-face { font-family: Barlow; font-weight: 600; src: url(../../ui/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2); }
+  :root { --ground: #dfe6e8; --ink: #12252e; --muted: #4c626c; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; display: grid; grid-template-columns: 1300px 620px; background: var(--ground); overflow: hidden; }
+  iframe { width: 1300px; height: 1080px; border: 0; }
+  aside { background: var(--ink); color: #dfe6e8; display: flex; flex-direction: column; padding: 40px 36px; }
+  .where { font: 500 26px/1.3 Barlow, sans-serif; color: #9fb3bb; }
+  .where b { display: block; font-weight: 600; font-size: 30px; color: #dfe6e8; }
+  .screen { margin-top: 36px; flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  pre { font: 21px/1.45 Menlo, monospace; white-space: pre-wrap; }
+  .cursor { display: inline-block; width: 0.6em; background: #dfe6e8; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+  <iframe src="http://localhost:8080/?deadlines=off" title="Baton, live from QNX"></iframe>
+  <aside>
+    <p class="where"><b>The operator's terminal</b>Logged in to QNX 8.0 in QEMU, on an emulated ARM CPU</p>
+    <div class="screen"><pre id="term"></pre></div>
+  </aside>
+<script>
+  // A minimal terminal: handles \r (rewrite the line) and the erase-line escape.
+  const term = document.getElementById("term");
+  let lines = [""];
+  function draw() {
+    term.textContent = lines.slice(-24).join("\n");
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    cursor.textContent = " ";
+    term.append(cursor);
+  }
+  window.termWrite = (text) => {
+    for (const ch of text.replace(/\x1b\[K/g, "")) {
+      if (ch === "\r") lines[lines.length - 1] = "";
+      else if (ch === "\n") lines.push("");
+      else lines[lines.length - 1] += ch;
+    }
+    draw();
+  };
+  window.termClear = () => { lines = [""]; draw(); };
+  draw();
+</script>
+</body>
+</html>

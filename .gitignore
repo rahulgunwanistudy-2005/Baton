@@ -8,3 +8,4 @@ compile_commands.json
 /codelab/worker
 /codelab/client
 __pycache__/
+/tools/video/node_modules/

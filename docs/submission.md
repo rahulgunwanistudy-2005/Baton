@@ -205,7 +205,7 @@ Baton runs on QNX 8.0: every program in it is built with `qcc` and runs on QNX O
 
 | QNX product or feature | What it does in Baton | Where to look |
 |---|---|---|
-| QNX SDP 8.0 and `qcc` | Cross-compiles all six programs and the backends | `cmake/qnx.toolchain.cmake`, `scripts/qnx-build.sh` |
+| QNX SDP 8.0 and `qcc` | Cross-compiles the five programs and every backend version | `cmake/qnx.toolchain.cmake`, `scripts/qnx-build.sh` |
 | `mkqnximage` | Builds the bootable QEMU image with Baton in `/system/baton` | `scripts/qnx-image.sh` |
 | Resource manager | The front owns `/dev/baton/controller` and `/dev/baton/actuator`, the paths the control loop calls | `ipc_serve` in `port/ipc_qnx.c` (`resmgr_attach`) |
 | Late reply, `_RESMGR_NOREPLY` | During a switch, callers stay blocked while the state moves across, then get their answer from the new version | `handle_message` in `port/ipc_qnx.c`; `cut_over` in `front/upgrade.c` |

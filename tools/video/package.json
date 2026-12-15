@@ -1,8 +1,0 @@
-{
-  "private": true,
-  "type": "module",
-  "description": "Records and assembles the demo video. See README.md.",
-  "dependencies": {
-    "puppeteer-core": "^24.0.0"
-  }
-}

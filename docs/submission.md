@@ -171,6 +171,75 @@ the late-reply upgrade in one small program, in 20 minutes.
 
 ---
 
+## Build and run instructions
+
+**QNX version:** QNX SDP 8.0, QNX OS 8.0.0, installed with the QNX Software Center.
+
+**Target:** QEMU 11.1, machine `virt-8.2`, Cortex-A57, AArch64, with the CPU emulated, on an
+Apple M1 Mac. Not yet run on hardware. Apple's hypervisor cannot run QNX here: it offers a GICv3
+without the register interface `startup-qemu-virt` needs, so the CPU is emulated.
+
+**Toolchain:** `qcc` from SDP 8.0 (gcc 12.2.0, `gcc_ntoaarch64le`), driven by CMake through
+`cmake/qnx.toolchain.cmake`. `mkqnximage` builds the bootable image. The SDP host tools run on
+Linux, so on the Mac they run in an Ubuntu container (`scripts/qnx-docker.sh`, Docker 28).
+
+1. Install QNX SDP 8.0 in `~/qnx800` with these packages: `host.linux.x86_64`,
+   `host.mkqnximage`, `target.qemuvirt`, `target.driver.virtio`, `target.driver.virtio.devb`.
+   Install Docker and QEMU (`brew install qemu`), and Node 22 for the web page.
+2. Build the page: `(cd ui && npm ci && npm run build)`
+3. Cross-compile: `scripts/qnx-docker.sh scripts/qnx-build.sh aarch64le`
+4. Build the image: `scripts/qnx-docker.sh scripts/qnx-image.sh aarch64le`
+5. Boot it: `scripts/qnx-qemu.sh aarch64le`. The terminal becomes the QNX console.
+6. On the console: `BATON_TIMEOUT_US=5000 /system/baton/demo.sh /system/baton &`
+7. Open `http://localhost:8080/?deadlines=off` to watch the robot.
+8. From a second terminal: `ssh -p 2222 -i build-qnx-image-aarch64le/id_ed25519 root@localhost`,
+   then `/system/baton/target-checks.sh /system/baton`. It runs every kind of swap and 1,000
+   swaps in a row. The expected output is in `docs/results/qnx-qemu-aarch64le.txt`.
+
+On Linux, source `~/qnx800/qnxsdp-env.sh` and use `x86_64` in place of `aarch64le` to boot with
+KVM. We had no Linux machine, so that path has not been run.
+
+## How it meets the technology requirement
+
+Baton runs on QNX 8.0: every program in it is built with `qcc` and runs on QNX OS 8.0.0 in QEMU.
+
+| QNX product or feature | What it does in Baton | Where to look |
+|---|---|---|
+| QNX SDP 8.0 and `qcc` | Cross-compiles all six programs and the backends | `cmake/qnx.toolchain.cmake`, `scripts/qnx-build.sh` |
+| `mkqnximage` | Builds the bootable QEMU image with Baton in `/system/baton` | `scripts/qnx-image.sh` |
+| Resource manager | The front owns `/dev/baton/controller` and `/dev/baton/actuator`, the paths the control loop calls | `ipc_serve` in `port/ipc_qnx.c` (`resmgr_attach`) |
+| Late reply, `_RESMGR_NOREPLY` | During a switch, callers stay blocked while the state moves across, then get their answer from the new version | `handle_message` in `port/ipc_qnx.c`; `cut_over` in `front/upgrade.c` |
+| Neutrino message passing | Front to backend calls: `MsgSendv_r`, `MsgReply_r`, `ConnectAttach`, a private `ChannelCreate(0)` | `ipc_call`, `ipc_reply`, `ipc_serve_private` in `port/ipc_qnx.c` |
+| Kernel timeouts, `TimerTimeout` | A hung or crashed version cannot block the robot; the old version answers that same request | `ipc_call` in `port/ipc_qnx.c`; `obtain_reply` in `front/lane.c` |
+| Priority inheritance | Backends run at the caller's priority, 50, seen in `pidin`. The switch and the health check run at the clients' priority | `run_at_client_priority` in `front/upgrade.c` |
+| Pulse timer | Releases the control loop 500 times a second (`timer_create`, `MsgReceivePulse`) | `os_ticker_start`, `os_ticker_wait` in `port/os_qnx.c` |
+| `ClockCycles` | Times each switch | `os_cycles_ns` in `port/os_qnx.c` |
+| `posix_spawn` with `SCHED_RR` | Starts each version as its own process at a set priority | `os_spawn_server` in `port/os_common.c`, `os_spawn_set_priority` in `port/os_qnx.c` |
+| `secpolcompile` | Compiles a security policy that keeps backends away from the motor. Not loaded yet | `policy/baton.secpol` |
+
+**Output:** `docs/results/qnx-qemu-aarch64le.txt` is a full run on QNX 8.0: `uname -a`, each
+swap, 1,000 swaps with 0 requests dropped, and `baton report`.
+
+**In the demo video**, all filmed live on QNX 8.0 in QEMU:
+
+- 0:30: `uname -a` shows QNX 8.0.0 on aarch64le.
+- 0:44: controller v2 runs in the shadow.
+- 0:52: the switch. v2 (green) takes over, with 0 requests dropped.
+- 1:03: v3 is rejected in the shadow.
+- 1:14: v4 crashes and is rolled back inside the same request.
+- 1:27: the motor driver is swapped.
+- 1:36: how the late reply works.
+- 2:16: three bugs found only by running on QNX: merged timer pulses, a pulse that dropped the
+  loop's priority, and a health check that ran too low.
+
+## Link to the codelab
+
+https://github.com/rahulgunwanistudy-2005/Baton/tree/main/codelab
+
+It teaches the late-reply upgrade with a resource manager and `_RESMGR_NOREPLY` in three small
+programs, in 20 minutes. Every step was run on QNX 8.0 for AArch64 in QEMU, and its output
+matched.
+
 ## Built with
 
 c, qnx, qnx-neutrino, qnx-sdp-8.0, qemu, cmake, react, typescript, vite, server-sent-events,
